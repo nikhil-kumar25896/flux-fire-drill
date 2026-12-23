@@ -1,0 +1,89 @@
+# The chart that installs External Secrets Operator needs credentials
+# that only the same operator can produce. Assume demo-vault already exists.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: eso-chart
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: oci://registry.example.invalid/charts/external-secrets
+  ref:
+    tag: "1.2.3"
+  secretRef:
+    name: registry-auth
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-secrets
+  namespace: flux-system
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: eso-chart
+    namespace: flux-system
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: registry-auth-sync
+  namespace: flux-system
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: demo-vault
+  target:
+    name: registry-auth
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/dockerconfigjson
+  data:
+    - secretKey: .dockerconfigjson
+      remoteRef:
+        key: demo/registry-config
+---
+# The app waits on the operator but does not participate in the cycle.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: app-settings
+  namespace: flux-system
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: demo-vault
+  data:
+    - secretKey: APP_REGION
+      remoteRef:
+        key: demo/app-region
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: https://git.example.invalid/public/apps.git
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: apps
+    namespace: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: app-settings

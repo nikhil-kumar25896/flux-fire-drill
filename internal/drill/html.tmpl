@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Flux Fire Drill · {{.Verdict}}</title>
+<style>
+:root {
+  --ink:#17293c; --muted:#536779; --line:#dbe3ea; --paper:#fff;
+  --red:#a92b35; --amber:#88500b; --green:#076650; --blue:#215993;
+  font: 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink); background:#f4f7f9;
+}
+* { box-sizing:border-box }
+body,p,h1,h2,h3,ol,ul { margin:0 }
+a { color:var(--blue); text-underline-offset:3px; text-decoration-color:#95b3cf }
+a:hover { text-decoration-color:currentColor; color:#0a3c65 }
+a:focus-visible,summary:focus-visible { outline:3px solid #327dbf; outline-offset:4px }
+[id] { scroll-margin-top:18px }
+main { max-width:1120px; margin:auto; padding:30px 28px 48px }
+header,footer,.row,.metrics { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+header,footer,.row { justify-content:space-between }
+header { margin-bottom:22px; font-size:1.1rem; font-weight:750; letter-spacing:-.04em }
+header span:first-child { display:flex; align-items:center; gap:10px }
+header svg { width:30px; height:30px; color:#225f82 }
+h1 { font-size:clamp(1.7rem,4vw,2.5rem); line-height:1.14; letter-spacing:-.045em; margin:14px 0 10px }
+h2 { font-size:1.2rem; letter-spacing:-.025em; line-height:1.3 }
+h3 { font-size:1rem }
+p, small, footer { color:var(--muted); font-size:.91rem }
+code { font: .875rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere }
+li,article,section,details,div { min-width:0; overflow-wrap:anywhere }
+.eyebrow, .pill { font-size:.72rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase }
+.eyebrow { color:var(--muted) }
+.pill { display:inline-block; background:#edf2f6; color:#415569; border-radius:6px; padding:4px 9px; letter-spacing:.055em }
+.cycle,.blocked { color:var(--red); background:#ffebeb }
+.unknown,.incomplete { color:var(--amber); background:#fff1d7 }
+.ready,.clear { color:var(--green); background:#dff7ef }
+.seeded { color:var(--blue); background:#e5f0ff }
+.panel { background:var(--paper); border:1px solid var(--line); border-radius:15px; padding:22px }
+.hero {
+  padding:clamp(22px,4vw,36px); color:#fff; border-radius:18px;
+  background:radial-gradient(ellipse at 100% 0%,#285573 0,transparent 65%),#122c40;
+}
+.hero p { color:#d0e0ec; max-width:73ch; font-size:1rem }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); margin-top:26px; border-top:1px solid #ffffff36; padding-top:20px }
+.metrics span { color:#ccddea; font-size:.83rem }
+.metrics b { display:block; font-size:1.6rem; line-height:1.2; color:#fff; font-variant-numeric:tabular-nums }
+.columns { display:grid; gap:20px; align-items:start }
+.split { grid-template-columns:minmax(0,1.14fr) minmax(0,1fr) }
+section,.inventory,.columns:not(:empty) { margin-top:20px }
+h2+p { margin-top:6px }
+.entry { margin-top:17px; padding-top:17px; border-top:1px solid var(--line) }
+.chain { counter-increment:loop }
+.chain h3::after { content:" " counter(loop) }
+.loops { counter-reset:loop }
+.chain h3 { color:var(--red); margin-bottom:14px }
+.chain ol { list-style:none; padding:0 }
+.chain li { position:relative; padding:0 0 16px 26px }
+.chain li::before { content:""; position:absolute; left:2px; top:6px; width:8px; height:8px; background:white; border:2px solid var(--red); border-radius:50% }
+.chain li:not(:last-child)::after { content:""; position:absolute; left:7px; top:18px; bottom:-6px; width:2px; background:#ecc6cb }
+.chain li:last-child { padding-bottom:0; color:var(--red) }
+.chain li:last-child::before { background:var(--red) }
+.chain code,.trial code { font-weight:600 }
+.chain p,.trial p { margin-top:5px }
+.trial .row { gap:8px; justify-content:flex-start; margin-top:10px; font-size:.85rem; color:var(--muted) }
+.trial b { color:var(--ink) }
+.unknown-list { list-style:none; padding:0 }
+.unknown-list p { margin-top:4px }
+summary { cursor:pointer; font-weight:700; font-size:1.08rem }
+summary::marker { color:var(--blue) }
+.jump { display:flex; flex-wrap:wrap; gap:8px 22px; padding:14px 4px 0; font-size:.88rem; font-weight:600 }
+.count { display:inline-block; background:#edf2f6; color:#37506a; border-radius:20px; padding:1px 9px; font-size:.8rem; vertical-align:middle }
+.check p,.context p,.resource p { margin-top:6px }
+.check:target { border-top-color:#4082b8 }
+.action { border-left:3px solid #40866f; padding:9px 14px; background:#f1f9f6; color:#145341; border-radius:0 7px 7px 0 }
+.check details { margin-top:10px }
+.check summary,.timeline summary,.directory summary { font-size:.91rem }
+.refs { display:flex; gap:7px 15px; flex-wrap:wrap; list-style:none; margin-top:8px; padding:0 }
+.refs code { font-size:.8rem }
+.timeline { list-style:none; padding:0; margin-top:17px }
+.timeline li.step { position:relative; margin-left:6px; padding:0 0 17px 22px; border-left:2px solid #c2ddd5 }
+.timeline li.step:last-child { padding-bottom:0; border-color:transparent }
+.timeline li.step::before { content:""; position:absolute; background:#14715c; border:3px solid white; box-shadow:0 0 0 1px #14715c; width:7px; height:7px; border-radius:50%; left:-7px; top:5px }
+.timeline li.waiting::before { background:#b56a15; box-shadow:0 0 0 1px #b56a15 }
+.context ul,.resource ul { margin-top:6px; padding-left:20px; color:var(--muted); font-size:.91rem }
+.context li+li,.resource li+li { margin-top:5px }
+.context code,.resource li code { font-size:.82rem }
+.explorer { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px; margin-top:16px; align-items:start }
+.directory { border:1px solid var(--line); border-radius:10px }
+.directory summary { padding:12px 14px }
+.directory nav { max-height:28rem; overflow:auto; padding:0 5px 6px }
+.directory a { display:block; padding:10px; border-top:1px solid var(--line); text-decoration:none }
+.directory a:hover,.directory a:focus-visible { background:#eef6fc }
+.directory a:focus-visible { outline-offset:-3px }
+.directory code { display:block; margin-top:4px; font-size:.82rem }
+.directory .pill { font-size:.64rem; padding:2px 6px }
+.resource { padding:18px; border:1px solid var(--line); border-radius:10px; background:#f9fbfd }
+.resource:target { outline:2px solid #4082b8; outline-offset:1px }
+.resource h3 { margin:9px 0 4px }
+.resource h3 code { font-weight:700; font-size:.97rem }
+.resource h4 { margin:15px 0 0; font-size:.91rem; border-top:1px solid var(--line); padding-top:12px }
+.resource + .resource { margin-top:12px }
+.resource .return { font-size:.83rem; display:inline-block; margin-top:14px }
+/* Without :has support every resource stays visible and fragments still work. */
+@supports selector(:has(*)) {
+  @media screen {
+    .focuspane:has(.resource:target) .resource:not(:target),
+    .focuspane:not(:has(.resource:target)) .resource:not(:first-child) { display:none }
+    .resource + .resource { margin-top:0 }
+  }
+}
+footer { margin:23px 2px 0; padding-top:16px; border-top:1px solid var(--line); font-size:.82rem }
+@media (max-width:780px) {
+  .split,.explorer { grid-template-columns:1fr }
+  .directory nav { max-height:13rem }
+  main { padding:20px 14px 35px }
+  .panel { padding:18px }
+  .metrics { grid-template-columns:1fr 1fr; gap:18px }
+}
+@media print {
+  :root { background:white }
+  main { padding:0 }
+  .hero { color:var(--ink); background:white; border:1px solid var(--line) }
+  .hero p,.metrics span,.metrics b { color:var(--ink) }
+  .metrics { border-color:var(--line) }
+  .split,.explorer { grid-template-columns:1fr }
+  .directory,.return,.jump { display:none }
+  .entry,.resource { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 15a12 12 0 0 1 21-7l3 4m0-8v8h-8M28 17A12 12 0 0 1 7 24l-3-4m0 8v-8h8"/>
+    </svg>Flux Fire Drill</span>
+    <span class="eyebrow">Offline bootstrap analysis</span>
+  </header>
+
+  <div class="hero">
+    <span class="pill {{.Verdict}}">{{.Verdict}}</span>
+    {{if not .Nodes}}
+      <h1>No resources to assess</h1>
+      <p>Check that the input contains supported resources before drawing conclusions.</p>
+    {{else if eq .Verdict "blocked"}}
+      <h1>The model found a startup loop</h1>
+      <p>Under these assumptions, a resource waits on a chain that leads back to itself. Look for a dependency you can remove or a prerequisite you can supply independently.</p>
+    {{else if eq .Verdict "clear"}}
+      <h1>The model found a startup order</h1>
+      <p>All modeled prerequisites are accounted for. Verify the starting assumptions and test recovery in an isolated environment.</p>
+    {{else}}
+      <h1>Some prerequisites are unresolved</h1>
+      <p>Check which resources exist before startup and which manifests are missing from the analysis.</p>
+    {{end}}
+    <div class="metrics">
+      <span><b>{{len .Nodes}}</b>Modeled resources</span>
+      <span><b>{{.Available}}</b>Reachable</span>
+      <span><b>{{len .Cycles}}</b>Cycle groups</span>
+      <span><b>{{.Unknown}}</b>Unknown nodes</span>
+    </div>
+  </div>
+
+  {{if .Nodes}}
+  <nav class="jump" aria-label="Report sections">
+    {{if .Groups}}<a href="#checks">Bootstrap checks</a>{{end}}
+    {{if or .Cycles .Trials}}<a href="#loops">Dependency analysis</a>{{end}}
+    {{if .Uncovered}}<a href="#unknown">Unknown inputs</a>{{end}}
+    <a href="#waves">Startup waves</a>
+    <a href="#explorer">Resource explorer</a>
+    <a href="#assumptions">Assumptions</a>
+  </nav>
+  {{end}}
+
+  {{if .Groups}}
+  <section class="panel" id="checks">
+    <h2>Bootstrap checks <span class="count">{{len .Groups}}</span></h2>
+    <p>Verify these conditions before relying on the startup order. A resource may appear in more than one check.</p>
+    {{range $i, $group := .Groups}}
+    <article class="entry check" id="check-{{$i}}">
+      <h3>{{.Title}}</h3>
+      {{if .Detail}}<p>{{.Detail}}</p>{{end}}
+      {{if .Action}}<p class="action"><strong>Next step</strong> · {{.Action}}</p>{{end}}
+      <details{{if eq (len .Members) 1}} open{{end}}>
+        <summary>Affected resources <span class="count">{{len .Members}}</span></summary>
+        <ul class="refs">{{range .Members}}<li>{{template "ref" ($.Link .)}}</li>{{end}}</ul>
+      </details>
+    </article>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if or .Cycles .Trials}}
+  <div class="columns{{if and .Cycles .Trials}} split{{end}}" id="loops">
+    {{if .Cycles}}
+    <article class="panel loops">
+      <h2>Dependency loops</h2>
+      <p>Each resource needs the one below it. One path is shown per cycle group.</p>
+      {{range .Cycles}}{{if .}}
+      <div class="entry chain">
+        <h3 class="eyebrow">Loop</h3>
+        <ol>
+          {{range .}}
+          <li>{{template "ref" ($.Link .From)}}{{if .Via}}<p>{{.Via}}</p>{{end}}</li>
+          {{end}}
+          <li>Back to {{template "ref" ($.Link (index . 0).From)}}</li>
+        </ol>
+      </div>
+      {{end}}{{end}}
+    </article>
+    {{end}}
+
+    {{if .Trials}}
+    <article class="panel">
+      <h2>What if one resource already exists?</h2>
+      <p>Each trial starts from the original model and supplies one additional resource. Results are independent.</p>
+      {{range .Trials}}
+      <div class="entry trial">
+        {{template "ref" ($.Link .Seed)}}
+        <div class="row">
+          <span class="pill {{.Verdict}}">{{.Verdict}}</span>
+          <span><b>{{.Unblocked}}</b> unblocked</span>
+          <span><b>{{.Remaining}}</b> unresolved</span>
+        </div>
+      </div>
+      {{end}}
+      <p class="entry">Before relying on a trial, verify how the resource would be provisioned before startup.</p>
+    </article>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .Uncovered}}
+  <section class="panel" id="unknown">
+    <h2>Unknown prerequisites</h2>
+    <p>Check each input against your bootstrap process. An external provider may supply it.</p>
+    <ul class="unknown-list">
+      {{range .Uncovered}}
+      <li class="entry">{{template "ref" ($.Link .ID)}}{{if .Reason}}<p>{{.Reason}}</p>{{end}}</li>
+      {{end}}
+    </ul>
+  </section>
+  {{end}}
+
+  {{if .Nodes}}
+  <section class="panel" id="waves">
+    <h2>Startup waves</h2>
+    <p>Wave 0 contains resources assumed to exist. Later waves show dependency order without predicting how long recovery takes.</p>
+    <ol class="timeline">
+      {{range .Order}}
+      {{$members := index $.Waves .}}
+      <li class="step">
+        <details{{if and (le (len $.Order) 8) (le (len $members) 8)}} open{{end}}>
+          <summary>Wave {{.}} <span class="count">{{len $members}}</span></summary>
+          <ul class="refs">{{range $members}}<li>{{template "ref" ($.Link .)}}</li>{{end}}</ul>
+        </details>
+      </li>
+      {{end}}
+      {{if .Waiting}}
+      <li class="step waiting">
+        <details>
+          <summary>Waiting for prerequisites <span class="count">{{len .Waiting}}</span></summary>
+          <ul class="refs">{{range .Waiting}}<li>{{template "ref" ($.Link .)}}</li>{{end}}</ul>
+        </details>
+      </li>
+      {{end}}
+    </ol>
+  </section>
+
+  <section class="panel" id="explorer">
+    <h2>Resource explorer</h2>
+    <p>Choose a resource to see its requirements and follow the links to other resources that depend on it.</p>
+    <div class="explorer">
+      <details class="directory" open>
+        <summary>Resource inventory ({{len .Nodes}})</summary>
+        <nav aria-label="Select a resource">
+          {{range .Resources}}
+          <a href="#resource-{{.Number}}"><span class="pill {{.State}}">{{.State}}</span><code>{{.ID}}</code></a>
+          {{end}}
+        </nav>
+      </details>
+      <div class="focuspane">
+        {{range .Resources}}
+        <article class="resource" id="resource-{{.Number}}" tabindex="-1" aria-labelledby="name-{{.Number}}">
+          <div class="row">
+            <span class="pill {{.State}}">{{.State}}</span>
+            {{if ge .Wave 0}}<small>Wave {{.Wave}}</small>{{else}}<small>No startup wave</small>{{end}}
+          </div>
+          <h3 id="name-{{.Number}}"><code>{{.ID}}</code></h3>
+          {{if .Reason}}<p>{{.Reason}}</p>{{end}}
+          {{if .Origin}}<p>Source <code>{{.Origin}}</code></p>{{end}}
+          {{if .Checks}}
+          <h4>Checks for this resource</h4>
+          <ul>{{range .Checks}}<li><a href="#check-{{.}}">{{(index $.Groups .).Title}}</a></li>{{end}}</ul>
+          {{end}}
+          <h4>Requires <span class="count">{{len .Needs}}</span></h4>
+          {{if .Needs}}
+          <ul>{{range .Needs}}<li>{{template "ref" ($.Link .To)}}{{if .Via}} · {{.Via}}{{end}}</li>{{end}}</ul>
+          {{else}}<p>No modeled prerequisites.</p>{{end}}
+          <h4>Required by <span class="count">{{len .Consumers}}</span></h4>
+          {{if .Consumers}}
+          <ul>{{range .Consumers}}<li>{{template "ref" ($.Link .From)}}{{if .Via}} · {{.Via}}{{end}}</li>{{end}}</ul>
+          {{else}}<p>No modeled consumers.</p>{{end}}
+          <h4>Downstream impact <span class="count">{{.Affected}}</span></h4>
+          <p>Counts distinct direct and indirect consumers, excluding this resource. Other dependencies may also block them.</p>
+          {{if .Indirect}}
+          <p><strong>Indirect consumers</strong> · Up to eight shown</p>
+          <ul>{{range .Indirect}}<li>{{template "ref" ($.Link .)}}</li>{{end}}</ul>
+          {{end}}
+          <a class="return" href="#explorer">Back to inventory</a>
+        </article>
+        {{end}}
+      </div>
+    </div>
+  </section>
+  {{end}}
+
+  <section class="panel context" id="assumptions">
+    <h2>Assumptions and scope</h2>
+    <p>These inputs describe the modeled cold start. The analysis cannot verify that they hold in a real cluster.</p>
+    {{if .Assumptions}}<ul>{{range .Assumptions}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    {{if .Seeds}}<p><strong>Supplied at startup</strong> {{range $i, $id := .Seeds}}{{if $i}} · {{end}}{{template "ref" ($.Link $id)}}{{end}}</p>{{end}}
+    {{if .ESO}}<p><strong>External Secrets HelmRelease</strong> <code>{{.ESO}}</code></p>{{end}}
+    {{if .Ignored}}<p>Objects excluded from the analysis <strong>{{.Ignored}}</strong></p>{{end}}
+  </section>
+  <footer>Static analysis only. No cluster access or changes. Secret values are omitted. A clear result does not guarantee recovery.</footer>
+</main>
+</body>
+</html>
+{{define "ref"}}{{if .Number}}<a href="#resource-{{.Number}}"><code>{{.ID}}</code></a>{{else}}<code>{{.ID}}</code>{{end}}{{end}}

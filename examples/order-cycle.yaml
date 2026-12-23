@@ -1,0 +1,45 @@
+# Each Kustomization waits for the other to be ready first.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: https://git.example.invalid/public/platform.git
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: platform
+    namespace: flux-system
+  dependsOn:
+    - name: apps
+      namespace: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: platform
+    namespace: flux-system
+  dependsOn:
+    - name: platform
+      namespace: flux-system

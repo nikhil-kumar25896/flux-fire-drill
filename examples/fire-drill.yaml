@@ -1,0 +1,18 @@
+# Only the root and its source are submitted at startup.
+# These two declarations document the expected providers without trusting them.
+bootstrap:
+  fluxInstalled: true
+  decryption:
+    provider: aws-kms
+    identity: controller-irsa
+    assumeAvailable: false
+  externalSecrets:
+    - name: deploy-key
+      namespace: ops
+      provisionedBy: terraform
+      assumeAvailable: false
+  deliveries:
+    - owner: Kustomization/ops/root
+      resources: [Kustomization/ops/settings]
+    - owner: Kustomization/ops/settings
+      resources: [ConfigMap/ops/settings]

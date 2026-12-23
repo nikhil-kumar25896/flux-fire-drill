@@ -1,0 +1,35 @@
+# Synthetic declarations for one cluster. The file order has no effect.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata: {name: platform, namespace: ops}
+spec:
+  url: https://git.example.invalid/platform.git
+  interval: 5m
+  secretRef: {name: deploy-key}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata: {name: root, namespace: ops}
+spec:
+  interval: 5m
+  path: ./root
+  prune: true
+  sourceRef: {kind: GitRepository, name: platform}
+  decryption: {provider: sops}
+  postBuild:
+    substituteFrom:
+      - {kind: ConfigMap, name: settings}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata: {name: settings, namespace: ops}
+spec:
+  interval: 5m
+  path: ./settings
+  prune: false
+  sourceRef: {kind: GitRepository, name: platform}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: settings, namespace: ops}
+data: {region: demo}

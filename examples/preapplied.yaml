@@ -1,0 +1,9 @@
+# Same provider assumptions. The settings Kustomization is submitted independently.
+bootstrap:
+  fluxInstalled: true
+  decryption: {provider: aws-kms, identity: controller-irsa}
+  externalSecrets:
+    - {name: deploy-key, namespace: ops, provisionedBy: terraform}
+  deliveries:
+    - owner: Kustomization/ops/settings
+      resources: [ConfigMap/ops/settings]
